@@ -1,0 +1,215 @@
+{
+ "spec": {
+  "version": 1,
+  "scenario": "brownfield",
+  "summary": "[offline reference] Delta: custom aliases and titles, migrations, sharding-ready storage, cache, isolated analytics and an operator report on top of the existing shortener.",
+  "requirements": [
+   {
+    "id": "FR-11",
+    "kind": "functional",
+    "text": "Custom names: create accepts an alias and a title; an availability endpoint reports free, taken, invalid or reserved; a list endpoint returns recent links with titles.",
+    "priority": "must",
+    "acceptance_criteria": [
+     {
+      "id": "AC-11",
+      "description": "POST /api/links accepts alias and title; GET /api/aliases/{a} returns status; GET /api/links lists links; existing links keep working.",
+      "verification": "api_test"
+     }
+    ]
+   },
+   {
+    "id": "FR-12",
+    "kind": "functional",
+    "text": "Schema changes ship as ordered migration files applied once each.",
+    "priority": "must",
+    "acceptance_criteria": [
+     {
+      "id": "AC-12",
+      "description": "migrations/NNN_name.sql run once and are recorded; re-applying is a no-op; 001 adds links.title.",
+      "verification": "api_test"
+     }
+    ]
+   },
+   {
+    "id": "FR-13",
+    "kind": "functional",
+    "text": "Storage is sharding-ready with read routing, a bounded cache and an isolated asynchronous analytics pipeline.",
+    "priority": "must",
+    "acceptance_criteria": [
+     {
+      "id": "AC-13",
+      "description": "Shard spread stays within 2x fair share; reader misses fall back to the primary; an analytics failure never changes a redirect; cache hit ratio is reported.",
+      "verification": "api_test"
+     }
+    ]
+   },
+   {
+    "id": "FR-14",
+    "kind": "functional",
+    "text": "Operators see a per-minute report and a scale-out experiment states honestly whether throughput scaled.",
+    "priority": "must",
+    "acceptance_criteria": [
+     {
+      "id": "AC-14",
+      "description": "GET /api/operator/report and /operator show rates, p50/p90/p99/p100, cache hit ratio, click lag; scaleout.py runs 1, 2 and 4 replicas and records the result.",
+      "verification": "api_test"
+     }
+    ]
+   },
+   {
+    "id": "NFR-11",
+    "kind": "non_functional",
+    "text": "All baseline tests keep passing, unchanged.",
+    "priority": "must",
+    "acceptance_criteria": [
+     {
+      "id": "AC-15",
+      "description": "The baseline's own test files pass against the changed product.",
+      "verification": "unit_test"
+     }
+    ]
+   },
+   {
+    "id": "NFR-12",
+    "kind": "non_functional",
+    "text": "Hostile input stays handled for the new endpoints and fields (alias, title, list, report).",
+    "priority": "must",
+    "acceptance_criteria": [
+     {
+      "id": "AC-16",
+      "description": "Injection, script, control-character, oversized and malformed input is refused or stored inert on every new endpoint and field.",
+      "verification": "api_test"
+     }
+    ]
+   }
+  ],
+  "assumptions": [
+   {
+    "id": "A-11",
+    "statement": "The product stays single machine and stdlib-only; 'capable of Tier D' means the seams exist and are tested.",
+    "rationale": "No hosts or paid services are available.",
+    "confidence": "high",
+    "needs_approval": false
+   }
+  ],
+  "open_questions": [],
+  "out_of_scope": [
+   "multi-host deployment",
+   "a real replica database",
+   "payments"
+  ],
+  "confidence": 0.9
+ },
+ "plan": {
+  "spec_version": 1,
+  "tasks": [
+   {
+    "id": "B1",
+    "title": "Migration runner and title column",
+    "description": "Ordered SQL migrations applied once; 001 adds title.",
+    "depends_on": [],
+    "file_scope": [
+     "migrations/001_add_title.sql",
+     "app/migrate.py",
+     "tests/test_migrate.py"
+    ],
+    "satisfies": [
+     "AC-12"
+    ],
+    "definition_of_done": [
+     "migration tests pass"
+    ]
+   },
+   {
+    "id": "B2",
+    "title": "Shards and cache",
+    "description": "Stable-hash shards and a bounded TTL cache.",
+    "depends_on": [
+     "B1"
+    ],
+    "file_scope": [
+     "app/shard.py",
+     "app/cache.py",
+     "tests/test_shard.py",
+     "tests/test_cache.py"
+    ],
+    "satisfies": [
+     "AC-13"
+    ],
+    "definition_of_done": [
+     "shard and cache tests pass"
+    ]
+   },
+   {
+    "id": "B3",
+    "title": "Click pipeline and rollups",
+    "description": "Asynchronous batched analytics and per-minute rollups.",
+    "depends_on": [
+     "B1"
+    ],
+    "file_scope": [
+     "app/clickpipe.py",
+     "app/rollup.py",
+     "tests/test_clickpipe.py",
+     "tests/test_rollup.py"
+    ],
+    "satisfies": [
+     "AC-13"
+    ],
+    "definition_of_done": [
+     "pipeline and rollup tests pass"
+    ]
+   },
+   {
+    "id": "B4",
+    "title": "Store, server and operator report",
+    "description": "Aliases, titles, list, availability, operator report, hardened.",
+    "depends_on": [
+     "B2",
+     "B3"
+    ],
+    "file_scope": [
+     "app/store.py",
+     "app/server.py",
+     "app/__main__.py",
+     "tests/test_store_v2.py",
+     "tests/test_server_v2.py",
+     "tests/test_security_v2.py"
+    ],
+    "satisfies": [
+     "AC-11",
+     "AC-14",
+     "AC-15",
+     "AC-16"
+    ],
+    "definition_of_done": [
+     "store, server and security tests pass",
+     "baseline tests pass"
+    ]
+   },
+   {
+    "id": "B5",
+    "title": "Scale-out experiment and packaging",
+    "description": "Replica experiment, Dockerfile, compose and README.",
+    "depends_on": [
+     "B4"
+    ],
+    "file_scope": [
+     "scaleout.py",
+     "tests/test_scaleout.py",
+     "Dockerfile",
+     "docker-compose.yml",
+     "README.md"
+    ],
+    "satisfies": [
+     "AC-13",
+     "AC-14"
+    ],
+    "definition_of_done": [
+     "scaleout tests pass"
+    ]
+   }
+  ]
+ },
+ "label": "offline brownfield bundle - canned output, not generated by a model"
+}

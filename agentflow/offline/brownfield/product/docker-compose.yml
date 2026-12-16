@@ -1,0 +1,9 @@
+# Replicas share the /data volume (SQLite files). Scale with: docker compose up --scale shortener=3
+# This models the architecture on one host; it is not a multi-host deployment.
+services:
+  shortener:
+    build: .
+    ports: ["8000-8010:8000"]
+    volumes: ["shortener-data:/data"]
+volumes:
+  shortener-data:

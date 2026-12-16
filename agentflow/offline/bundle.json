@@ -1,0 +1,233 @@
+{
+  "spec": {
+    "version": 1,
+    "scenario": "greenfield",
+    "summary": "[offline reference] Small URL shortener: create links, 302 redirects, per-link analytics and an operator metrics endpoint with p50/p90/p99/p100 latency.",
+    "requirements": [
+      {
+        "id": "FR-1",
+        "kind": "functional",
+        "text": "Create a short link from a long URL, with an optional custom alias and expiry.",
+        "priority": "must",
+        "acceptance_criteria": [
+          {
+            "id": "AC-1",
+            "description": "POST /api/links returns 201 with a 7-character base62 code.",
+            "verification": "api_test"
+          },
+          {
+            "id": "AC-2",
+            "description": "Invalid URLs and aliases are rejected with 400; a taken alias returns 409.",
+            "verification": "api_test"
+          }
+        ]
+      },
+      {
+        "id": "FR-2",
+        "kind": "functional",
+        "text": "Visiting a short link redirects to the destination.",
+        "priority": "must",
+        "acceptance_criteria": [
+          {
+            "id": "AC-3",
+            "description": "GET /{code} returns 302 with Location; unknown codes 404; expired codes 410.",
+            "verification": "api_test"
+          }
+        ]
+      },
+      {
+        "id": "FR-3",
+        "kind": "functional",
+        "text": "Owners see per-link analytics: clicks, clicks per day, referrers, device and browser.",
+        "priority": "must",
+        "acceptance_criteria": [
+          {
+            "id": "AC-4",
+            "description": "GET /api/links/{code}/stats returns totals and breakdowns.",
+            "verification": "api_test"
+          }
+        ]
+      },
+      {
+        "id": "FR-4",
+        "kind": "functional",
+        "text": "Operators see success and failure rates and p50, p90, p99 and p100 latency.",
+        "priority": "must",
+        "acceptance_criteria": [
+          {
+            "id": "AC-5",
+            "description": "GET /api/metrics returns rates and nearest-rank percentiles.",
+            "verification": "api_test"
+          }
+        ]
+      },
+      {
+        "id": "NFR-1",
+        "kind": "non_functional",
+        "text": "Redirects are fast on the machine that runs them.",
+        "priority": "should",
+        "acceptance_criteria": [
+          {
+            "id": "AC-6",
+            "description": "Local load test reports p50/p90/p99/p100 and zero errors; p95 under 50 ms is the target.",
+            "verification": "load_test",
+            "measurable_target": "p95 < 50ms locally"
+          }
+        ]
+      },
+      {
+        "id": "NFR-2",
+        "kind": "non_functional",
+        "text": "No raw IP address is stored; visitors are a daily-rotating hash.",
+        "priority": "must",
+        "acceptance_criteria": [
+          {
+            "id": "AC-7",
+            "description": "Stored click rows contain no client IP.",
+            "verification": "unit_test"
+          }
+        ]
+      },
+      {
+        "id": "NFR-3",
+        "kind": "non_functional",
+        "text": "Runs anywhere with no install step, and with docker compose up.",
+        "priority": "must",
+        "acceptance_criteria": [
+          {
+            "id": "AC-8",
+            "description": "GET /healthz returns ok; a Dockerfile and compose file exist.",
+            "verification": "api_test"
+          }
+        ]
+      },
+      {
+        "id": "NFR-4",
+        "kind": "non_functional",
+        "text": "Hostile input is handled safely: destination URLs, aliases, bodies and headers are validated; stored values never reach SQL or response headers unescaped.",
+        "priority": "must",
+        "acceptance_criteria": [
+          {
+            "id": "AC-9",
+            "description": "URLs with spaces, control characters, CRLF, credentials, backslashes or non-http schemes (including 'http:// + delete * from 1') are refused with 400; SQL text in a valid URL is stored as data; malformed bodies and headers never produce a 500.",
+            "verification": "api_test"
+          }
+        ]
+      }
+    ],
+    "assumptions": [
+      {
+        "id": "A-1",
+        "statement": "The offline reference is a single-process SQLite product, not Tier C.",
+        "rationale": "It proves the harness end to end with no key and no install.",
+        "confidence": "high",
+        "needs_approval": false
+      }
+    ],
+    "open_questions": [],
+    "out_of_scope": [
+      "accounts, login and API keys (not in the offline reference)",
+      "Redis, Postgres and replicas (Tier C needs a live provider)",
+      "payments"
+    ],
+    "confidence": 0.9
+  },
+  "plan": {
+    "spec_version": 1,
+    "tasks": [
+      {
+        "id": "T1",
+        "title": "Codes, validation, percentiles",
+        "description": "Random base62 codes, alias rules, nearest-rank percentiles.",
+        "file_scope": [
+          "app/__init__.py",
+          "app/codes.py",
+          "app/metrics.py",
+          "tests/test_codes.py",
+          "tests/test_metrics.py",
+          "app/validate.py",
+          "tests/test_validate.py"
+        ],
+        "satisfies": [
+          "AC-1",
+          "AC-5",
+          "AC-9"
+        ],
+        "definition_of_done": [
+          "tests/test_codes.py and tests/test_metrics.py pass"
+        ]
+      },
+      {
+        "id": "T2",
+        "title": "Storage and analytics",
+        "description": "SQLite store, click classification, hashed visitors.",
+        "depends_on": [
+          "T1"
+        ],
+        "file_scope": [
+          "app/store.py",
+          "app/analytics.py",
+          "tests/test_store.py",
+          "tests/test_analytics.py"
+        ],
+        "satisfies": [
+          "AC-4",
+          "AC-7"
+        ],
+        "definition_of_done": [
+          "store and analytics tests pass"
+        ]
+      },
+      {
+        "id": "T3",
+        "title": "HTTP API and web page",
+        "description": "Create, redirect, stats, metrics, healthz, simple page.",
+        "depends_on": [
+          "T2"
+        ],
+        "file_scope": [
+          "app/server.py",
+          "app/__main__.py",
+          "tests/test_server.py",
+          "tests/test_security.py"
+        ],
+        "satisfies": [
+          "AC-1",
+          "AC-2",
+          "AC-3",
+          "AC-4",
+          "AC-5",
+          "AC-7",
+          "AC-8",
+          "AC-9"
+        ],
+        "definition_of_done": [
+          "API tests pass"
+        ]
+      },
+      {
+        "id": "T4",
+        "title": "Load test and packaging",
+        "description": "Load-test script, Dockerfile, compose file, README.",
+        "depends_on": [
+          "T3"
+        ],
+        "file_scope": [
+          "loadtest.py",
+          "Dockerfile",
+          "docker-compose.yml",
+          "README.md",
+          "tests/test_loadtest.py"
+        ],
+        "satisfies": [
+          "AC-6",
+          "AC-8"
+        ],
+        "definition_of_done": [
+          "load test runs with zero errors"
+        ]
+      }
+    ]
+  },
+  "label": "offline reference bundle - canned output, not generated by a model"
+}

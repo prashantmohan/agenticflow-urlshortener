@@ -1,0 +1,57 @@
+{
+  "machine": {
+    "cpu_count": 2,
+    "platform": "Linux-6.18.44-fc-v1607-x86_64-with-glibc2.39",
+    "python": "3.13.18"
+  },
+  "duration_s": 8.0,
+  "workers": 2,
+  "threads": 4,
+  "runs": [
+    {
+      "replicas": 1,
+      "requests": 49055,
+      "errors": 0,
+      "rps": 6121.0,
+      "p50_ms": 1.0443379999856006,
+      "p90_ms": 2.4863370000502982,
+      "p99_ms": 4.809853999972802,
+      "p100_ms": 14.458863000015754
+    },
+    {
+      "replicas": 2,
+      "requests": 82556,
+      "errors": 0,
+      "rps": 10307.2,
+      "p50_ms": 0.6670199999803117,
+      "p90_ms": 1.353832000006605,
+      "p99_ms": 2.5894149999885485,
+      "p100_ms": 6.071969000004174
+    },
+    {
+      "replicas": 4,
+      "requests": 68544,
+      "errors": 0,
+      "rps": 8557.3,
+      "p50_ms": 0.8722420000140119,
+      "p90_ms": 1.493420999963746,
+      "p99_ms": 2.332228000000214,
+      "p100_ms": 6.6693200000145225
+    }
+  ],
+  "verdict": {
+    "scaled": false,
+    "ratios": {
+      "1": 1.0,
+      "2": 1.68,
+      "4": 1.4
+    },
+    "efficiency": {
+      "1": 1.0,
+      "2": 0.84,
+      "4": 0.35
+    },
+    "text": "Throughput did NOT scale: 4 replicas gave 1.4x of one replica on 2 cores. The load generator shares those cores with the replicas, each replica is one Python process, and SQLite serializes writers, so this machine cannot show more. This is not evidence for or against Tier D."
+  },
+  "claims_tier_d": false
+}

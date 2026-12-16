@@ -1,0 +1,40 @@
+[project]
+name = "agentflow"
+version = "0.1.0"
+description = "Spec-driven agentic SDLC harness with gated, auditable, budget-bounded autonomy"
+requires-python = ">=3.11"
+dependencies = ["pydantic>=2", "click>=8", "pyyaml>=6", "requests>=2.31"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "ruff>=0.5", "mypy>=1.10"]
+
+[project.scripts]
+agentflow = "agentflow.cli:main"
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["agentflow*"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+markers = ["slow: runs a generated product's full suite or an experiment (minutes)"]
+
+[tool.ruff]
+line-length = 100
+extend-exclude = ["agentflow/offline/product", "agentflow/offline/brownfield/product", "agentflow/offline/ambiguous/product"]  # shipped data; linted when generated
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+
+[tool.mypy]
+ignore_missing_imports = true
+exclude = ["agentflow/offline/product", "agentflow/offline/brownfield/product", "agentflow/offline/ambiguous/product"]
+
+[tool.setuptools.package-data]
+"agentflow.offline" = ["bundle.json", "product/**/*", "brownfield/**/*", "ambiguous/**/*"]
+"agentflow.agents" = ["prompts/*.md"]

@@ -1,0 +1,426 @@
+{
+ "spec": {
+  "scenario": "ambiguous",
+  "summary": "[offline reference] Business-customer layer: accounts, workspaces, four roles, team management, link controls, activity log and a web app on top of the existing shortener.",
+  "confidence": 0.5,
+  "version": 1,
+  "requirements": [
+   {
+    "id": "FR-201",
+    "kind": "functional",
+    "text": "Business customers create a workspace and sign in with email and password; passwords are hashed, sessions expire and can be ended.",
+    "priority": "must",
+    "acceptance_criteria": [
+     {
+      "id": "AC-201",
+      "description": "Sign-up creates the first user as Owner of a new workspace; sign-in sets an HttpOnly SameSite=Strict cookie; wrong password and unknown email are indistinguishable; five failures lock sign-in for a minute; sign-out ends the session.",
+      "verification": "api_test"
+     }
+    ]
+   },
+   {
+    "id": "FR-202",
+    "kind": "functional",
+    "text": "Four roles (Owner, Admin, Editor, Viewer) with one permission matrix enforced on the server and reported to the web app.",
+    "priority": "must",
+    "acceptance_criteria": [
+     {
+      "id": "AC-202",
+      "description": "For every action in the matrix, each role gets exactly the allowed outcome over HTTP (200-range or 403); /api/v1/me returns the same matrix the server enforces.",
+      "verification": "api_test"
+     }
+    ]
+   },
+   {
+    "id": "FR-203",
+    "kind": "functional",
+    "text": "Owners and Admins add, re-role and remove members; Admins cannot touch Owners; a workspace always keeps one Owner.",
+    "priority": "must",
+    "acceptance_criteria": [
+     {
+      "id": "AC-203",
+      "description": "Temporary password shown once; admin cannot change or remove an owner or create one; the last owner cannot be demoted or removed; removed members lose access at once.",
+      "verification": "api_test"
+     }
+    ]
+   },
+   {
+    "id": "FR-204",
+    "kind": "functional",
+    "text": "Links belong to a workspace; Editors manage their own links, Admins and Owners any link; a disabled link answers 410.",
+    "priority": "must",
+    "acceptance_criteria": [
+     {
+      "id": "AC-204",
+      "description": "Workspaces cannot see each other's links, stats, members or activity; disable and enable take effect on the public redirect.",
+      "verification": "api_test"
+     }
+    ]
+   },
+   {
+    "id": "FR-205",
+    "kind": "functional",
+    "text": "An activity log records who changed links and team members, visible to Owners and Admins.",
+    "priority": "must",
+    "acceptance_criteria": [
+     {
+      "id": "AC-205",
+      "description": "Link and member changes appear in /api/v1/activity with actor and target; Editors and Viewers get 403.",
+      "verification": "api_test"
+     }
+    ]
+   },
+   {
+    "id": "FR-206",
+    "kind": "functional",
+    "text": "A responsive web app (sign-in, overview, links, team, activity) that shows only what the role allows.",
+    "priority": "must",
+    "acceptance_criteria": [
+     {
+      "id": "AC-206",
+      "description": "GET /app serves one page with a per-request nonce and a strict content security policy; the page has no inline handlers, external resources or innerHTML; the script parses.",
+      "verification": "static_check"
+     }
+    ]
+   },
+   {
+    "id": "NFR-201",
+    "kind": "non_functional",
+    "text": "All baseline and version 2 tests keep passing, unchanged; the public API and redirect path are unchanged.",
+    "priority": "must",
+    "acceptance_criteria": [
+     {
+      "id": "AC-207",
+      "description": "The baseline's own test files pass against the changed product and the public create/redirect/alias API still works.",
+      "verification": "unit_test"
+     }
+    ]
+   },
+   {
+    "id": "NFR-202",
+    "kind": "non_functional",
+    "text": "Hostile input is refused or stored inert on every new endpoint; state-changing calls need the portal header and same origin.",
+    "priority": "must",
+    "acceptance_criteria": [
+     {
+      "id": "AC-208",
+      "description": "Malformed, oversized, injection and script input never returns 500; a stored script title is returned as data; cross-origin and header-less writes get 403.",
+      "verification": "api_test"
+     }
+    ]
+   }
+  ],
+  "assumptions": [
+   {
+    "id": "A-201",
+    "statement": "Accounts and roles ship now; SSO, MFA, email delivery, password reset, billing and an SLA are deferred.",
+    "rationale": "Project constraints exclude paid services and cards; the human accepted this resolution of C-1.",
+    "confidence": "high",
+    "needs_approval": false
+   }
+  ],
+  "out_of_scope": [],
+  "open_questions": [
+   {
+    "id": "Q-1",
+    "question": "Who signs in to the business product?",
+    "why_it_matters": "Decides sign-up, workspaces and isolation.",
+    "options": [
+     "Business teams, each with its own workspace (self-serve sign-up)",
+     "One company, accounts created by an admin only",
+     "A single shared admin login"
+    ],
+    "recommended_default": "Business teams, each with its own workspace (self-serve sign-up)",
+    "blocks": [
+     "FR-201"
+    ]
+   },
+   {
+    "id": "Q-2",
+    "question": "Which roles does a team need?",
+    "why_it_matters": "Decides the permission matrix and every access test.",
+    "options": [
+     "Four roles: Owner, Admin, Editor, Viewer",
+     "Two roles: Admin and Member",
+     "No roles: everyone is equal"
+    ],
+    "recommended_default": "Four roles: Owner, Admin, Editor, Viewer",
+    "blocks": [
+     "FR-202"
+    ]
+   },
+   {
+    "id": "Q-3",
+    "question": "How strong must sign-in be in this release?",
+    "why_it_matters": "SSO and MFA need external services.",
+    "options": [
+     "Email and password with hashing, throttling and sessions",
+     "Add single sign-on (SAML/OIDC)",
+     "Add multi-factor authentication"
+    ],
+    "recommended_default": "Email and password with hashing, throttling and sessions",
+    "blocks": [
+     "FR-201"
+    ]
+   },
+   {
+    "id": "Q-4",
+    "question": "What must the audit trail cover?",
+    "why_it_matters": "Decides what is logged and who may read it.",
+    "options": [
+     "Link and team changes, readable by Owners and Admins",
+     "Every request, including redirects",
+     "No audit trail"
+    ],
+    "recommended_default": "Link and team changes, readable by Owners and Admins",
+    "blocks": [
+     "FR-205"
+    ]
+   },
+   {
+    "id": "Q-5",
+    "question": "Which link controls do business users need first?",
+    "why_it_matters": "Scopes the link management work.",
+    "options": [
+     "Custom names, titles, expiry, disable and enable",
+     "Also custom domains",
+     "Also bulk import"
+    ],
+    "recommended_default": "Custom names, titles, expiry, disable and enable",
+    "blocks": [
+     "FR-204"
+    ]
+   }
+  ],
+  "conflicts": [
+   {
+    "id": "C-1",
+    "statement": "'Enterprise-ready' normally implies SSO, an SLA and paid hosting, but this project forbids paid services and cards.",
+    "between": [
+     "enterprise-ready",
+     "no paid services and no card"
+    ],
+    "options": [
+     "Ship security and access-control basics now; list SSO, billing and an SLA as out of scope",
+     "Defer all enterprise features"
+    ],
+    "recommended_default": "Ship security and access-control basics now; list SSO, billing and an SLA as out of scope"
+   }
+  ]
+ },
+ "revised_spec": {
+  "scenario": "ambiguous",
+  "summary": "[offline reference] Business-customer layer: accounts, workspaces, four roles, team management, link controls, activity log and a web app on top of the existing shortener.",
+  "confidence": 0.9,
+  "version": 1,
+  "requirements": [
+   {
+    "id": "FR-201",
+    "kind": "functional",
+    "text": "Business customers create a workspace and sign in with email and password; passwords are hashed, sessions expire and can be ended.",
+    "priority": "must",
+    "acceptance_criteria": [
+     {
+      "id": "AC-201",
+      "description": "Sign-up creates the first user as Owner of a new workspace; sign-in sets an HttpOnly SameSite=Strict cookie; wrong password and unknown email are indistinguishable; five failures lock sign-in for a minute; sign-out ends the session.",
+      "verification": "api_test"
+     }
+    ]
+   },
+   {
+    "id": "FR-202",
+    "kind": "functional",
+    "text": "Four roles (Owner, Admin, Editor, Viewer) with one permission matrix enforced on the server and reported to the web app.",
+    "priority": "must",
+    "acceptance_criteria": [
+     {
+      "id": "AC-202",
+      "description": "For every action in the matrix, each role gets exactly the allowed outcome over HTTP (200-range or 403); /api/v1/me returns the same matrix the server enforces.",
+      "verification": "api_test"
+     }
+    ]
+   },
+   {
+    "id": "FR-203",
+    "kind": "functional",
+    "text": "Owners and Admins add, re-role and remove members; Admins cannot touch Owners; a workspace always keeps one Owner.",
+    "priority": "must",
+    "acceptance_criteria": [
+     {
+      "id": "AC-203",
+      "description": "Temporary password shown once; admin cannot change or remove an owner or create one; the last owner cannot be demoted or removed; removed members lose access at once.",
+      "verification": "api_test"
+     }
+    ]
+   },
+   {
+    "id": "FR-204",
+    "kind": "functional",
+    "text": "Links belong to a workspace; Editors manage their own links, Admins and Owners any link; a disabled link answers 410.",
+    "priority": "must",
+    "acceptance_criteria": [
+     {
+      "id": "AC-204",
+      "description": "Workspaces cannot see each other's links, stats, members or activity; disable and enable take effect on the public redirect.",
+      "verification": "api_test"
+     }
+    ]
+   },
+   {
+    "id": "FR-205",
+    "kind": "functional",
+    "text": "An activity log records who changed links and team members, visible to Owners and Admins.",
+    "priority": "must",
+    "acceptance_criteria": [
+     {
+      "id": "AC-205",
+      "description": "Link and member changes appear in /api/v1/activity with actor and target; Editors and Viewers get 403.",
+      "verification": "api_test"
+     }
+    ]
+   },
+   {
+    "id": "FR-206",
+    "kind": "functional",
+    "text": "A responsive web app (sign-in, overview, links, team, activity) that shows only what the role allows.",
+    "priority": "must",
+    "acceptance_criteria": [
+     {
+      "id": "AC-206",
+      "description": "GET /app serves one page with a per-request nonce and a strict content security policy; the page has no inline handlers, external resources or innerHTML; the script parses.",
+      "verification": "static_check"
+     }
+    ]
+   },
+   {
+    "id": "NFR-201",
+    "kind": "non_functional",
+    "text": "All baseline and version 2 tests keep passing, unchanged; the public API and redirect path are unchanged.",
+    "priority": "must",
+    "acceptance_criteria": [
+     {
+      "id": "AC-207",
+      "description": "The baseline's own test files pass against the changed product and the public create/redirect/alias API still works.",
+      "verification": "unit_test"
+     }
+    ]
+   },
+   {
+    "id": "NFR-202",
+    "kind": "non_functional",
+    "text": "Hostile input is refused or stored inert on every new endpoint; state-changing calls need the portal header and same origin.",
+    "priority": "must",
+    "acceptance_criteria": [
+     {
+      "id": "AC-208",
+      "description": "Malformed, oversized, injection and script input never returns 500; a stored script title is returned as data; cross-origin and header-less writes get 403.",
+      "verification": "api_test"
+     }
+    ]
+   }
+  ],
+  "assumptions": [
+   {
+    "id": "A-201",
+    "statement": "Accounts and roles ship now; SSO, MFA, email delivery, password reset, billing and an SLA are deferred.",
+    "rationale": "Project constraints exclude paid services and cards; the human accepted this resolution of C-1.",
+    "confidence": "high",
+    "needs_approval": false
+   },
+   {
+    "id": "A-202",
+    "statement": "Each user belongs to exactly one workspace.",
+    "rationale": "Keeps isolation simple and testable.",
+    "confidence": "medium",
+    "needs_approval": false
+   }
+  ],
+  "out_of_scope": [
+   "SSO (SAML/OIDC) and MFA",
+   "billing, plans and payments",
+   "email delivery and password reset",
+   "custom domains",
+   "multi-region hosting and an SLA"
+  ],
+  "open_questions": [],
+  "conflicts": []
+ },
+ "plan": {
+  "spec_version": 2,
+  "tasks": [
+   {
+    "id": "A1",
+    "title": "Accounts, roles and sessions",
+    "description": "Users, workspaces, members, sessions, the permission matrix, throttling and the audit trail.",
+    "depends_on": [],
+    "file_scope": [
+     "app/accounts.py"
+    ],
+    "satisfies": [
+     "AC-201",
+     "AC-203",
+     "AC-205"
+    ],
+    "definition_of_done": [
+     "account rules pass over HTTP"
+    ]
+   },
+   {
+    "id": "A2",
+    "title": "Portal API and server wiring",
+    "description": "JSON API under /api/v1, same-origin checks, disabled links answer 410, new entry point.",
+    "depends_on": [
+     "A1"
+    ],
+    "file_scope": [
+     "app/portal.py",
+     "app/__main__.py"
+    ],
+    "satisfies": [
+     "AC-202",
+     "AC-204",
+     "AC-207"
+    ],
+    "definition_of_done": [
+     "role matrix passes over HTTP"
+    ]
+   },
+   {
+    "id": "A3",
+    "title": "Web app",
+    "description": "Single-page app with strict CSP: sign-in, overview, links, team, activity.",
+    "depends_on": [
+     "A2"
+    ],
+    "file_scope": [
+     "app/ui.py"
+    ],
+    "satisfies": [
+     "AC-206"
+    ],
+    "definition_of_done": [
+     "page contract tests pass"
+    ]
+   },
+   {
+    "id": "A4",
+    "title": "Role, isolation and safety tests",
+    "description": "HTTP tests for every role, workspace isolation, throttling, CSRF and hostile input.",
+    "depends_on": [
+     "A2",
+     "A3"
+    ],
+    "file_scope": [
+     "tests/test_portal.py"
+    ],
+    "satisfies": [
+     "AC-208"
+    ],
+    "definition_of_done": [
+     "all new tests pass beside the baseline tests"
+    ]
+   }
+  ]
+ },
+ "label": "offline ambiguous bundle - canned output, not generated by a model"
+}

@@ -1,0 +1,25 @@
+# Default configuration. Keys come from the environment, never from this file:
+#   GEMINI_API_KEY or ANTHROPIC_API_KEY (see .env.example)
+
+provider: gemini        # gemini | anthropic | fixture (fixture is for tests and demos only)
+mode: live              # live | record | replay
+
+# The Gemini model alias below is a placeholder. Check the current model name before a live run.
+# To switch to Claude, set `provider: anthropic` and use these models and caps:
+#   requirements/release: claude-haiku-5-5, planner/coder/tester: claude-sonnet-5-5
+stages:
+  requirements: { model: gemini-flash-latest, max_in: 20000,  max_out: 6000 }
+  planner:      { model: gemini-flash-latest, max_in: 30000,  max_out: 8000 }
+  coder:        { model: gemini-flash-latest, max_in: 150000, max_out: 50000 }
+  tester:       { model: gemini-flash-latest, max_in: 100000, max_out: 25000 }
+  release:      { model: gemini-flash-latest, max_in: 30000,  max_out: 8000 }
+
+run_cap_usd: 3.0        # hard dollar cap per run (free-tier models cost $0)
+soft_limit_pct: 80
+daily_request_cap: null # set this on a free tier to stop before the provider's limit
+
+confidence_threshold: 0.7
+max_fix_attempts: 3
+max_repairs: 2
+max_rejections: 3
+auto_approve: []        # low_confidence, risky_change, retries_exhausted. Never deploy, ambiguity or budget.
