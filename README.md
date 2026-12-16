@@ -105,6 +105,25 @@ Walk the control flow with canned responses: `python -m agentflow run scenarios/
 
 With a real key (untested against the live API): `export GEMINI_API_KEY=...` and `python -m agentflow run scenarios/greenfield.md --run-id first --mode record`. Later `--mode replay --cache-dir runs/first/llm_cache` re-runs it with no key and no network.
 
+## Future work
+
+These are planned and **not built**. Nothing below is claimed as done anywhere else in this repository.
+
+### Browser extension
+- A small extension so a person can create and manage short links from any page: shorten the current tab, copy the result, and see its click count.
+- It would call the same versioned API the Shortline web app uses, with the same roles and permissions, and no model call in the request path.
+- It would be built through the same pipeline: a requirement, a spec, tasks, tests, and the human gates.
+
+### Sandboxed releases with no human in the loop
+Today the deploy gate can never be auto-approved. That is a deliberate rule, and the ideas below would only be allowed to relax it for a sandbox, not for real environments.
+- Run generated code in an isolated sandbox (a container with no network, a read-only baseline, and CPU, memory and time limits) instead of in the operator's process. The Tester and Release stages run there first.
+- Add an unattended release path that deploys only into that sandbox or a throwaway preview environment. It would need to pass the full tester verdict, the regression gate, the security scan and the smoke and load test, with an automatic rollback built on the M3 journal.
+- Keep a policy file that says what may go without a human (for example, sandbox deploys and low-risk changes). Production, schema migrations, budget overruns and unanswered ambiguity would still stop for a person.
+- Record every unattended decision in the audit log with its policy rule, and report how often unattended releases succeed, roll back or get stopped.
+- Open question: what evidence is enough to trust an unattended release. This should be settled by running it against a sandbox long before it touches anything real.
+
+Other open items: a run with a live model, automatic provider failover, re-planning only the affected tasks, a free-host deploy behind the human gate, coverage measurement and a Docker build run.
+
 ## How the spec-driven loop works
 
 1. A requirement gets an ID (`OR-nn`) in `specs/<milestone>/spec.md`.
